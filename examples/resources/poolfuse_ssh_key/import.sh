@@ -1,0 +1,1 @@
+terraform import poolfuse_ssh_key.operator KEY_ID

@@ -1,0 +1,9 @@
+/terraform-provider-poolfuse
+/dist/
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+# scripts/tftest.sh builds the local provider into a filesystem mirror here.
+/.tests-mirror/

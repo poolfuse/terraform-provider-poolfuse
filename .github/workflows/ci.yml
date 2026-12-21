@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # The live tests are behind the `live` tag and skip without POOLFUSE_LIVE=1, so the offline
+      # suite stays hermetic here.
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "These files need gofmt:" >&2
+            echo "$unformatted" >&2
+            exit 1
+          fi
+      - run: go vet ./...
+      - run: go vet -tags live ./...
+      - run: go test ./...
+      # The provider ships for Windows and macOS; keep the shared code building
+      # on every target, not just the CI host.
+      - name: cross-build
+        run: |
+          GOOS=windows GOARCH=amd64 go build ./...
+          GOOS=darwin GOARCH=amd64 go build ./...
+          GOOS=linux GOARCH=arm64 go build ./...
+
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: '1.14.0'
+          terraform_wrapper: false
+      # Every TestAcc case serves its own mock from the shapes in the PoolFuse
+      # OpenAPI document, so this job needs no API key and creates no cloud VM.
+      - name: Acceptance tests against the mock API
+        run: go test -count=1 -run '^TestAcc' ./internal/provider
+        env:
+          TF_ACC: '1'
+
+  # The native Terraform and OpenTofu suites in tests/ and the Coder templates.
+  # scripts/tftest.sh builds the local provider into a filesystem mirror, so both
+  # CLIs exercise the working tree, and every suite mocks the provider or only
+  # plans: no credential, no relay and no cloud account are involved.
+  tftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: '1.13.12'
+          tofu_wrapper: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: '1.17.3'
+          terraform_wrapper: false
+      # The one rm -rf in the offline flow is guarded; prove the guard refuses
+      # unsafe paths before the suites build the mirror.
+      - name: Mirror guard test
+        run: ./scripts/tftest-guard.test.sh
+      - name: Terraform and OpenTofu suites
+        run: ./scripts/tftest.sh
+
