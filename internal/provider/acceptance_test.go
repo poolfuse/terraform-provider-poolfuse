@@ -553,6 +553,7 @@ resource "monovps_server" "test" {
   image        = "ubuntu:24.04"
   hostname     = "test-server"
   accept_quote = true
+  ssh_key_ids  = ["key-1"]
 }
 `
 	resource.Test(t, resource.TestCase{

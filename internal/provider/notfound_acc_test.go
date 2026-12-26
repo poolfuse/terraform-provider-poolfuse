@@ -55,7 +55,7 @@ func TestAccServerKeepsStateOnUntyped404(t *testing.T) {
 		t.Skip("set TF_ACC=1 for CLI acceptance tests")
 	}
 	f := startFakeAPI(t)
-	config := serverConfig("small", true, "", "{}", "[]")
+	config := serverConfig("small", true, "", "{}", `["key-1"]`)
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testFactories(),
 		Steps: []resource.TestStep{

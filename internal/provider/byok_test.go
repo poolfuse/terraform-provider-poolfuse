@@ -111,11 +111,11 @@ func TestAccByokLifecycle(t *testing.T) {
 				// The read API returns the identity but never the create-only
 				// secrets, so import recovers those and this plan stays empty.
 				ResourceName: "monovps_byok_credential.relay", ImportState: true, ImportStateVerify: true,
-				ImportStateVerifyIgnore: []string{"creation_token", "relay_url", "relay_key_id", "config_json", "credential_json", "validate"},
+				ImportStateVerifyIgnore: []string{"creation_token", "relay_url", "relay_key_id", "hetzner_marker", "config_json", "credential_json", "validate"},
 			},
 			{
 				ResourceName: "monovps_byok_credential.custodial", ImportState: true, ImportStateVerify: true,
-				ImportStateVerifyIgnore: []string{"creation_token", "relay_url", "relay_key_id", "config_json", "credential_json", "validate"},
+				ImportStateVerifyIgnore: []string{"creation_token", "relay_url", "relay_key_id", "hetzner_marker", "config_json", "credential_json", "validate"},
 			},
 			{
 				ResourceName: byokServerAddress, ImportState: true, ImportStateVerify: true,
