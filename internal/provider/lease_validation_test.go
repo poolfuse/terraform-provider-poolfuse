@@ -135,14 +135,14 @@ func requireLeaseAccepted(t *testing.T, values map[string]any) {
 }
 
 // TestLeaseTTLSecondsBounds pins the lease API's lifetime window: 300 s (5
-// minutes) to 604800 s (7 days), inclusive. The same window is asserted for the
-// "3h"/"168h" duration spelling in tests/lease_contract/ttl.tftest.hcl.
+// minutes) to 2592000 s (30 days), inclusive. The same window is asserted for the
+// "3h"/"720h" duration spelling in tests/lease_contract/ttl.tftest.hcl.
 func TestLeaseTTLSecondsBounds(t *testing.T) {
 	for _, seconds := range []int64{leaseMinTTLSeconds, 900, 3600, leaseMaxTTLSeconds} {
 		requireLeaseAccepted(t, validLease(map[string]any{"ttl_seconds": seconds}))
 	}
 	for _, seconds := range []int64{leaseMinTTLSeconds - 1, leaseMaxTTLSeconds + 1, 0, -1} {
-		requireLeaseError(t, validLease(map[string]any{"ttl_seconds": seconds}), "between 300 and 604800")
+		requireLeaseError(t, validLease(map[string]any{"ttl_seconds": seconds}), "between 300 and 2592000")
 	}
 }
 

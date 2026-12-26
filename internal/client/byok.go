@@ -306,6 +306,13 @@ func (c *Client) ListByokServers(ctx context.Context) ([]ByokServer, error) {
 // exactly {labels}, and it is refused with 409 while the server is applying a
 // transition or terminated, so the caller must be idle.
 func (c *Client) SetByokServerLabels(ctx context.Context, id string, labels map[string]string) (ByokServer, error) {
+	return c.SetByokServerLabelsWithNonce(ctx, id, labels, "")
+}
+
+// SetByokServerLabelsWithNonce replaces a BYOC server's labels in place with an
+// optional per-attempt nonce in the idempotency key so retrying after a 409
+// transition conflict reaches the route instead of replaying a cached 409.
+func (c *Client) SetByokServerLabelsWithNonce(ctx context.Context, id string, labels map[string]string, nonce string) (ByokServer, error) {
 	if labels == nil {
 		labels = map[string]string{}
 	}
@@ -320,7 +327,11 @@ func (c *Client) SetByokServerLabels(ctx context.Context, id string, labels map[
 	if err != nil {
 		return ByokServer{}, err
 	}
-	key := c.WriteKey("byok-server-labels", id, string(raw))
+	parts := []string{"byok-server-labels", id, string(raw)}
+	if nonce != "" {
+		parts = append(parts, nonce)
+	}
+	key := c.WriteKey(parts...)
 	return replay(ctx, key, func(key string) (ByokServer, error) {
 		server, _, err := fetch[ByokServer](ctx, c, true, http.MethodPost, path+"/labels", nil, body, key)
 		if err != nil {

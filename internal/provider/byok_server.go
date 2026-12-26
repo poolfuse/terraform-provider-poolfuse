@@ -127,7 +127,7 @@ func (r *byokServerResource) ModifyPlan(ctx context.Context, req resource.Modify
 	if creating && plan.SSHPublicKeys.IsNull() && plan.Password.IsNull() {
 		resp.Diagnostics.AddError("Initial server access required", "Configure ssh_public_keys or password when creating a BYOC server.")
 	}
-	fresh := !creating && byokServerCreateInputsChanged(plan, state)
+	fresh := !creating && (plan.ID.IsUnknown() || byokServerCreateInputsChanged(plan, state))
 	plan.CreationToken = creationToken(ctx, config.CreationToken, plan.CreationToken, resp.Private, creating, fresh, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
@@ -312,8 +312,9 @@ func (r *byokServerResource) applyLabels(ctx context.Context, plan byokServerMod
 		return server, nil
 	}
 	deadline := time.Now().Add(labelRetryWindow)
-	for {
-		updated, err := r.client.SetByokServerLabels(ctx, server.ID, desired)
+	for attempt := 0; ; attempt++ {
+		nonce := fmt.Sprintf("%d-%d", time.Now().UnixNano(), attempt)
+		updated, err := r.client.SetByokServerLabelsWithNonce(ctx, server.ID, desired, nonce)
 		if err == nil {
 			return updated, nil
 		}

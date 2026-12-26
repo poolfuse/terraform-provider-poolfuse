@@ -78,6 +78,7 @@ func credentialRequest(t *testing.T, servers tfprotov6.ProviderServer, token str
 		"kind":           "customer_relay",
 		"relay_url":      "https://relay.test.workers.dev",
 		"relay_key_id":   strings.Repeat("a", 64),
+		"hetzner_marker": "11111111-2222-4333-8444-555555555555",
 		"creation_token": token,
 	}
 	object := map[string]any{}

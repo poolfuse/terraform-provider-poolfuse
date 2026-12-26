@@ -26,6 +26,8 @@ var byokHostname = stringvalidator.RegexMatches(
 
 var byokPasswordPattern = regexp.MustCompile(`^[A-Za-z0-9!@#$%^&*]{24}$`)
 
+var byokUUIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
 // A creation token only seeds the idempotency key; it is never sent to the API as-is.
 // Keep it stable and unique per resource instance, including for_each and modules.
 var byokCreationTokenPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$`)

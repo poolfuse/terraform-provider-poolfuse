@@ -40,7 +40,7 @@ resource "poolfuse_byok_credential" "linode" {
 
 - `relay_url` (String). Required for `customer_relay`. HTTPS origin of your non-custodial relay, such as a `workers.dev` URL or your own relay hostname.
 - `relay_key_id` (String). Required for `customer_relay`. The relay's 64-character lowercase hexadecimal key ID.
-- `hetzner_marker` (String). UUID of an existing provider identity marker for a Hetzner relay.
+- `hetzner_marker` (String). Required for a Hetzner `customer_relay` connection; UUID of the Hetzner provider identity marker. Forbidden for other providers.
 - `config_json` (String, Sensitive). Optional provider-specific JSON object for custodial connections. Defaults to `{}`.
 - `credential_json` (String, Sensitive). Required provider-specific JSON object for custodial connections. Use a sensitive input variable and restrict access to Terraform state.
 - `validate` (Boolean). Defaults to `true`. Validates custodial credentials on creation or when enabled on an existing resource. Validation checks provider account identity.

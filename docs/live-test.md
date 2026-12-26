@@ -36,7 +36,7 @@ The lease deadline is the backstop if the process dies.
 | `TF_LIVE_PLAN` | yes | `cx23` | Provider plan ID. |
 | `TF_LIVE_IMAGE` | yes | `debian-13` | Provider image ID. |
 | `TF_LIVE_SSH_PUBLIC_KEY` | yes | `ssh-ed25519 AAAA...` | Installed on the leased server. |
-| `TF_LIVE_TTL_SECONDS` | no | `900` | 300–604800. Default 900 (15 minutes). |
+| `TF_LIVE_TTL_SECONDS` | no | `900` | 300–2592000. Default 900 (15 minutes). |
 | `TF_LIVE_MAX_USD` | no | `0.10` | Per-lease ceiling. Omit to use the key budget. |
 
 The same variables work for DigitalOcean: point `TF_LIVE_BYOK_CREDENTIAL_ID` at the DigitalOcean

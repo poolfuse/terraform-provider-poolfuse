@@ -118,13 +118,13 @@ func TestAccQuoteApproval(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testFactories(),
 		Steps: []resource.TestStep{
-			{Config: serverConfig("small", false, "", "{}", "[]"), ExpectError: regexp.MustCompile("Quote approval required")},
+			{Config: serverConfig("small", false, "", "{}", `["key-1"]`), ExpectError: regexp.MustCompile("Quote approval required")},
 			{
-				Config:      serverConfig("small", true, strings.Repeat("a", 64), "{}", "[]"),
+				Config:      serverConfig("small", true, strings.Repeat("a", 64), "{}", `["key-1"]`),
 				ExpectError: regexp.MustCompile("Commercial quote changed"),
 			},
 			{
-				Config: serverConfig("small", true, "", "{}", "[]"),
+				Config: serverConfig("small", true, "", "{}", `["key-1"]`),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectKnownValue(serverAddress, tfjsonpath.New("quoted_hourly_price_micros"), knownvalue.Int64Exact(12000)),
 					planCheckFunc(func() {
@@ -150,7 +150,7 @@ func TestAccResumeProvision(t *testing.T) {
 	f.mu.Lock()
 	f.loseReceipts = 3
 	f.mu.Unlock()
-	config := serverConfig("small", true, "", "{}", "[]")
+	config := serverConfig("small", true, "", "{}", `["key-1"]`)
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testFactories(),
 		Steps: []resource.TestStep{

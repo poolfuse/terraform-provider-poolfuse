@@ -202,13 +202,13 @@ func TestLeaseAliasConflictsAreRejected(t *testing.T) {
 }
 
 func TestLeaseTTLParsesDurations(t *testing.T) {
-	for value, want := range map[string]int64{"3h": 10800, "90m": 5400, "1h30m": 5400, "300s": 300, "168h": 604800} {
+	for value, want := range map[string]int64{"3h": 10800, "90m": 5400, "1h30m": 5400, "300s": 300, "168h": 604800, "720h": 2592000} {
 		got, err := parseLeaseTTL(value)
 		if err != nil || got != want {
 			t.Errorf("parseLeaseTTL(%q) = %d, %v; want %d", value, got, err, want)
 		}
 	}
-	for _, value := range []string{"", "3x", "-1h", "1m", "169h", "90.5s"} {
+	for _, value := range []string{"", "3x", "-1h", "1m", "721h", "90.5s"} {
 		if _, err := parseLeaseTTL(value); err == nil {
 			t.Errorf("parseLeaseTTL(%q) was accepted", value)
 		}

@@ -1,7 +1,7 @@
-# Lease lifetime contract: the API accepts 300 s (5 minutes) to 604800 s
-# (7 days), and the `ttl` duration spelling must land inside the same window.
+# Lease lifetime contract: the API accepts 300 s (5 minutes) to 2592000 s
+# (30 days), and the `ttl` duration spelling must land inside the same window.
 #
-# Rejections (ttl = "299s" or "169h") are pinned by
+# Rejections (ttl = "299s" or "721h") are pinned by
 # internal/provider/lease_validation_test.go and the duration parser unit test in
 # internal/provider/ux_test.go: Terraform's framework only lets `expect_failures`
 # absorb diagnostics that carry a check-rule origin, and a provider validator
@@ -29,12 +29,12 @@ run "maximum_lifetime" {
   command = plan
 
   variables {
-    ttl_probe = "168h"
+    ttl_probe = "720h"
   }
 
   assert {
-    condition     = poolfuse_byok_lease.probe.ttl_seconds == 604800
-    error_message = "ttl = \"168h\" is the longest accepted lifetime (604800 seconds)."
+    condition     = poolfuse_byok_lease.probe.ttl_seconds == 2592000
+    error_message = "ttl = \"720h\" is the longest accepted lifetime (2592000 seconds)."
   }
 }
 

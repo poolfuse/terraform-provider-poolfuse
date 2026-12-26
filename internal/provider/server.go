@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"regexp"
 	"slices"
 	"strconv"
@@ -133,10 +134,10 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"image":        replacement("Canonical image code or an unambiguous distribution-version alias."),
 			"hostname":     hostname,
 			"ssh_key_ids": schema.SetAttribute{
-				Optional: true, Computed: true, ElementType: types.StringType,
-				Description:   "Registered SSH key IDs. Omit or set an empty set to provision without registered keys.",
-				Validators:    []validator.Set{setvalidator.SizeAtMost(10), setvalidator.ValueStringsAre(stringvalidator.LengthAtLeast(1))},
-				PlanModifiers: []planmodifier.Set{setplanmodifier.RequiresReplaceIfConfigured()},
+				Required: true, ElementType: types.StringType,
+				Description:   "Registered SSH key IDs (1 to 10 required; the API has no keyless mode for managed servers).",
+				Validators:    []validator.Set{setvalidator.SizeBetween(1, 10), setvalidator.ValueStringsAre(stringvalidator.LengthAtLeast(1))},
+				PlanModifiers: []planmodifier.Set{setplanmodifier.RequiresReplace()},
 			},
 			"labels": schema.MapAttribute{
 				Optional: true, Computed: true, ElementType: types.StringType,
@@ -197,7 +198,7 @@ func (r *serverResource) ModifyPlan(ctx context.Context, req resource.ModifyPlan
 	}
 	creating := req.State.Raw.IsNull()
 	tokenChanged := !creating && !config.CreationToken.IsNull() && !config.CreationToken.Equal(state.CreationToken)
-	replacing := !creating && (plan.requiresNewServer(state, !configuredKeys.IsNull()) || tokenChanged)
+	replacing := !creating && (plan.ID.IsUnknown() || plan.requiresNewServer(state, !configuredKeys.IsNull()) || tokenChanged)
 	plan.CreationToken = creationToken(ctx, config.CreationToken, plan.CreationToken, resp.Private, creating, replacing, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
@@ -233,8 +234,11 @@ func (r *serverResource) ModifyPlan(ctx context.Context, req resource.ModifyPlan
 }
 
 func (r *serverResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var plan serverModel
+	var plan, config serverModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if req.Config.Schema != nil {
+		resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -289,7 +293,19 @@ func (r *serverResource) Create(ctx context.Context, req resource.CreateRequest,
 	key := r.client.WriteKey("create-server", plan.CreationToken.ValueString(), string(identity))
 	receipt, err := r.client.CreateServer(ctx, spec, fresh, key)
 	if err != nil {
-		resp.Diagnostics.AddError("Could not provision PoolFuse server", err.Error())
+		detail := err.Error()
+		var api *client.APIError
+		if idempotencyPayloadMismatch(err) {
+			detail = creationConflictDetail(ctx, err, isSetString(config.CreationToken), resp.Private, &resp.Diagnostics)
+		} else if !client.OutcomeUnknown(err) && !isSetString(config.CreationToken) && errors.As(err, &api) &&
+			(api.Status == http.StatusBadRequest || api.Status == http.StatusPaymentRequired ||
+				api.Status == http.StatusForbidden || api.Status == http.StatusUnprocessableEntity) {
+			// Definitive 4xx created nothing; clear the auto-generated token so a
+			// retry after fixing the precondition (e.g. wallet top-up) does not
+			// replay the cached 4xx for 24h.
+			clearCreationToken(ctx, resp.Private, &resp.Diagnostics)
+		}
+		resp.Diagnostics.AddError("Could not provision PoolFuse server", detail)
 		return
 	}
 

@@ -137,7 +137,7 @@ func (r *byokLeaseResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 		"region":     canonical("Provider region or location identifier.", placement),
 		"image_id":   canonical("Image identifier or catalog image slug; the API resolves it to the native image id.", stringvalidator.LengthBetween(1, 256)),
 		"image_slug": byokOutput("Human-readable catalog image slug for the native image id, when the catalog still has the row."),
-		"ttl_seconds": schema.Int64Attribute{Optional: true, Computed: true, Description: "Lease duration in seconds, between 300 and 604800 (5 minutes to 7 days). Set ttl instead for a duration string.",
+		"ttl_seconds": schema.Int64Attribute{Optional: true, Computed: true, Description: "Lease duration in seconds, between 300 and 2592000 (5 minutes to 30 days). Set ttl instead for a duration string.",
 			Validators:    []validator.Int64{int64validator.Between(leaseMinTTLSeconds, leaseMaxTTLSeconds)},
 			PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown(), int64planmodifier.RequiresReplace()}},
 		"max_usd": schema.StringAttribute{
@@ -205,11 +205,40 @@ func (r *byokLeaseResource) ModifyPlan(ctx context.Context, req resource.ModifyP
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	r.planLease(ctx, &plan, config, resp.Private, req.State.Raw.IsNull(), &resp.Diagnostics)
+	creating := req.State.Raw.IsNull()
+	replacing := false
+	if !creating {
+		var state byokLeaseModel
+		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		replacing = plan.ID.IsUnknown() || byokLeaseCreateInputsChanged(plan, state)
+	}
+	r.planLease(ctx, &plan, config, resp.Private, creating, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	if replacing {
+		plan.CreationToken = creationToken(ctx, config.CreationToken, plan.CreationToken, resp.Private, false, true, &resp.Diagnostics)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
 	resp.Diagnostics.Append(resp.Plan.Set(ctx, &plan)...)
+}
+
+// byokLeaseCreateInputsChanged reports whether the plan replaces the lease so
+// creationToken mints a fresh token instead of reusing a deposed lease's token.
+func byokLeaseCreateInputsChanged(plan, state byokLeaseModel) bool {
+	return !plan.CredentialID.Equal(state.CredentialID) ||
+		!plan.Region.Equal(state.Region) ||
+		!plan.PlanID.Equal(state.PlanID) ||
+		!plan.ImageID.Equal(state.ImageID) ||
+		!plan.TTLSeconds.Equal(state.TTLSeconds) ||
+		!plan.UserData.Equal(state.UserData) ||
+		!plan.Labels.Equal(state.Labels) ||
+		(!plan.MaxUSD.IsNull() && !plan.MaxUSD.IsUnknown() && !sameUSD(plan.MaxUSD, state.MaxUSD))
 }
 
 // planLease normalizes the proposed plan: native aliases, the lifetime, the
@@ -296,6 +325,8 @@ func (r *byokLeaseResource) planLease(ctx context.Context, plan *byokLeaseModel,
 		return
 	}
 
+	// A lease replacement (even with identical inputs via -replace) clears the
+	// stored token in ModifyPlan above; here a non-replacing update keeps it.
 	plan.CreationToken = creationToken(ctx, config.CreationToken, plan.CreationToken, private, creating, false, diags)
 	if diags.HasError() {
 		return

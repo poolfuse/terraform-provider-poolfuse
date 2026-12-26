@@ -118,7 +118,7 @@ resource "poolfuse_byok_lease" "build" {
 
 - One of `credential_id`, `cloud` or `pool` to name the BYOC connection.
 - `plan_id` (or one of `server_type`, `size`, `plan`), `image_id` (or `image`), and `region` (or `location`).
-- `ttl_seconds` (Number) or `ttl` (String). Lifetime between 300 and 604800 seconds (5 minutes to 7 days). The connected relay must accept the value and advertise a high enough maximum.
+- `ttl_seconds` (Number) or `ttl` (String). Lifetime between 300 and 2592000 seconds (5 minutes to 30 days). The connected relay must accept the value and advertise a high enough maximum.
 - `ssh_public_keys` (List of String) or `ssh_keys` (List of String), or `password` (String, Sensitive). Provide exactly one kind when creating a lease. Supply 1–10 SSH public keys or a 24-character password using letters, digits, or `!@#$%^&*`. Passwords are stored in Terraform state when configured. Removing `password` from an existing lease's configuration keeps the recorded value, because the API installs it only at creation; changing it to another value replaces the lease. A later replacement still needs initial access in the configuration, even when the recorded password is kept: the replacement creates a new server.
 
 ### Optional

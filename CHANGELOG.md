@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 (Unreleased)
+
+- Close `P-HIGH-87a..e` pre-launch fixes:
+  - Clear private-state `creation_token` on replacement plans (including `-replace` with unchanged inputs) so replacements never reuse a deposed resource's idempotency token.
+  - Mark `GetSSHKey` synthetic 404 with `NotFound: true` so vanished SSH keys leave state cleanly on refresh and destroy.
+  - Require a valid UUID `hetzner_marker` when creating a Hetzner `customer_relay` connection (`poolfuse_byok_credential`).
+  - Pass a per-attempt nonce on `poolfuse_byok_server` label retries so a 409 transition conflict is not replayed from the 24-hour idempotency cache, and clear auto-generated `creation_token` on definitive 4xx errors on `poolfuse_server`.
+  - Mark `poolfuse_server.ssh_key_ids` as `Required` (1 to 10 keys) to match `POST /v1/resources`; confirm `poolfuse_byok_lease` `ImportState` support.
+- Raise maximum lease TTL from `604800` seconds (7 days) to `2592000` seconds (30 days / `720h`).
+
 ## 0.2.0 (Unreleased)
 
 - Rename the provider and its registry namespace to `PoolFuse` (DECISIONS.md §0): the provider type is `poolfuse`, the source address is `poolfuse/poolfuse`, the release binary is `terraform-provider-poolfuse`, and the Go module is `github.com/poolfuse/terraform-provider-poolfuse`. PoolFuse is a product of MonoVPS, LLC.

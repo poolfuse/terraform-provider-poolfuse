@@ -35,14 +35,14 @@ type privateState interface {
 //     replan of a resource use the same idempotency identity;
 //   - a token recorded in the visible state is reused when private state was
 //     lost (a partial apply can persist state without private data);
-//   - a new resource generates a token at plan time; it travels in the planned
-//     attribute to apply, which then stores it in private state;
+//   - a new resource leaves the token unknown at plan time; Create generates it
+//     once and stores it in private state;
 //   - an imported or older resource without a token keeps none, so importing
 //     never plans a replacement; a later create names its own fresh token.
 //
-// fresh forces a new token for a replacement whose create inputs changed: the
-// API replays one resource per token, so reusing a token for a replacement
-// would return the object being replaced.
+// fresh forces a new token for a replacement (whether or not create inputs
+// changed): the API replays one resource per token, so reusing a token for a
+// replacement would return the object being replaced.
 func creationToken(ctx context.Context, configured, planned types.String, private privateState, creating, fresh bool, diags *diag.Diagnostics) types.String {
 	if configured.IsUnknown() {
 		return types.StringUnknown()
@@ -58,6 +58,9 @@ func creationToken(ctx context.Context, configured, planned types.String, privat
 		// create, so a concrete token here would differ between the plan and the
 		// apply-time plan expansion ("Provider produced inconsistent final
 		// plan"). Create (creationTokenForCreate) resolves the stored token.
+		if fresh {
+			clearCreationToken(ctx, private, diags)
+		}
 		return types.StringUnknown()
 	}
 	if token := storedCreationToken(ctx, private, diags); token != "" {

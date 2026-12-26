@@ -61,8 +61,8 @@ func requireLive(t *testing.T) liveEnvConfig {
 	ttl := int64(900)
 	if raw := strings.TrimSpace(os.Getenv("TF_LIVE_TTL_SECONDS")); raw != "" {
 		value, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil || value < 300 || value > 604800 {
-			t.Fatalf("TF_LIVE_TTL_SECONDS must be an integer between 300 and 604800, got %q", raw)
+		if err != nil || value < 300 || value > 2592000 {
+			t.Fatalf("TF_LIVE_TTL_SECONDS must be an integer between 300 and 2592000, got %q", raw)
 		}
 		ttl = value
 	}

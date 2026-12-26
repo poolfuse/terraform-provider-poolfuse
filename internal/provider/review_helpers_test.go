@@ -298,7 +298,7 @@ func byokCredentialModelFor(label string) byokCredentialModel {
 		ID: types.StringNull(), CreationToken: types.StringNull(),
 		ProviderKey: types.StringValue("hetzner"), Label: types.StringValue(label),
 		Kind: types.StringValue("customer_relay"), RelayURL: types.StringValue("https://relay.test.workers.dev"),
-		RelayKeyID: types.StringValue(strings.Repeat("a", 64)), HetznerMarker: types.StringNull(),
+		RelayKeyID: types.StringValue(strings.Repeat("a", 64)), HetznerMarker: types.StringValue("11111111-2222-4333-8444-555555555555"),
 		ConfigJSON: types.StringNull(), CredentialJSON: types.StringNull(), Validate: types.BoolValue(true),
 		Status: types.StringNull(), ValidatedAt: types.Int64Null(), CreatedAt: types.Int64Null(),
 	}

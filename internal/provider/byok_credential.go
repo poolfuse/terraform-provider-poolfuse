@@ -134,7 +134,8 @@ func (r *byokCredentialResource) Schema(_ context.Context, _ resource.SchemaRequ
 					"Use an HTTPS relay origin such as https://relay.example.com.")),
 			"relay_key_id": byokInput("Relay key ID as 64 lowercase hexadecimal characters.", false,
 				stringvalidator.RegexMatches(regexp.MustCompile(`^[a-f0-9]{64}$`), "Use a lowercase hexadecimal relay key ID.")),
-			"hetzner_marker":  byokInput("Optional existing Hetzner provider identity marker UUID.", false),
+			"hetzner_marker": byokInput("Hetzner provider identity marker UUID. Required when creating a Hetzner customer_relay connection; forbidden for other providers.", false,
+				stringvalidator.RegexMatches(byokUUIDPattern, "Use a valid UUID for hetzner_marker.")),
 			"config_json":     configJSON,
 			"credential_json": credentialJSON,
 			"validate": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(true),
@@ -198,6 +199,9 @@ func (m byokCredentialModel) requireCreateSecrets(diags *diag.Diagnostics) {
 		}
 		if m.RelayKeyID.IsNull() || m.RelayKeyID.IsUnknown() {
 			diags.AddAttributeError(path.Root("relay_key_id"), "Relay setting required", "Configure relay_key_id when creating a customer_relay connection.")
+		}
+		if m.ProviderKey.ValueString() == "hetzner" && (m.HetznerMarker.IsNull() || m.HetznerMarker.IsUnknown() || strings.TrimSpace(m.HetznerMarker.ValueString()) == "") {
+			diags.AddAttributeError(path.Root("hetzner_marker"), "Hetzner identity marker required", "Configure hetzner_marker (UUID) when creating a Hetzner customer_relay connection.")
 		}
 	case "custodial":
 		if m.CredentialJSON.IsNull() || m.CredentialJSON.IsUnknown() {

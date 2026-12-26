@@ -11,7 +11,7 @@ import (
 
 const (
 	leaseMinTTLSeconds = int64(300)
-	leaseMaxTTLSeconds = int64(604800)
+	leaseMaxTTLSeconds = int64(2592000)
 )
 
 // stringAlias is one alternative attribute name for a canonical field, matching
@@ -64,7 +64,7 @@ func aliasPaths(aliases ...stringAlias) string {
 
 // parseLeaseTTL accepts Go duration strings such as "3h", "90m" or "1h30m" and
 // returns whole seconds inside the lease API's bounds (api/openapi.yaml
-// ByokLeaseCreateRequest: ttlSeconds minimum 300, maximum 604800).
+// ByokLeaseCreateRequest: ttlSeconds minimum 300, maximum 2592000).
 func parseLeaseTTL(value string) (int64, error) {
 	duration, err := time.ParseDuration(strings.TrimSpace(value))
 	if err != nil {
@@ -75,7 +75,7 @@ func parseLeaseTTL(value string) (int64, error) {
 	}
 	seconds := int64(duration / time.Second)
 	if seconds < leaseMinTTLSeconds || seconds > leaseMaxTTLSeconds {
-		return 0, fmt.Errorf("ttl must be between 5 minutes (300s) and 7 days (168h), got %q (%ds)", value, seconds)
+		return 0, fmt.Errorf("ttl must be between 5 minutes (300s) and 30 days (720h), got %q (%ds)", value, seconds)
 	}
 	return seconds, nil
 }

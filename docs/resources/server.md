@@ -38,10 +38,10 @@ Destroy waits for provider-confirmed absence. The API can request a separate est
 - `location` (String) Canonical location code.
 - `image` (String) Canonical image code or unambiguous distribution-version alias.
 - `hostname` (String) Server hostname, 3 to 64 characters.
+- `ssh_key_ids` (Set of String) 1 to 10 registered SSH key IDs (the API has no keyless mode for managed servers).
 
 ### Optional
 
-- `ssh_key_ids` (Set of String) Up to 10 registered key IDs. Omit or set an empty set to create without registered keys.
 - `labels` (Map of String) Server labels. Omit to leave them unmanaged or use an empty map to clear them.
 - `creation_token` (String) Optional override for the generated lowercase UUID v4. Preserved across retries; a create plan never requires it. Import does not backfill one, so the first plan after import is empty.
 - A read `404` removes the server only when it is the API's typed resource-not-found envelope; a proxy HTML `404` or the router's "Route not found" answer is an error and keeps the server in state.

@@ -242,8 +242,9 @@ resource "monovps_byok_credential" "relay" {
   provider_key = "hetzner"
   label        = "relay"
   kind         = "customer_relay"
-  relay_url    = "https://relay.test.workers.dev"
-  relay_key_id = "` + strings.Repeat("a", 64) + `"
+  relay_url      = "https://relay.test.workers.dev"
+  relay_key_id   = "` + strings.Repeat("a", 64) + `"
+  hetzner_marker = "11111111-2222-4333-8444-555555555555"
 }
 `
 	// The lease is the drop-in replacement for an hcloud_server block: no
@@ -305,8 +306,9 @@ resource "monovps_byok_credential" "relay" {
   provider_key = "hetzner"
   label        = "relay"
   kind         = "customer_relay"
-  relay_url    = "https://relay.test.workers.dev"
-  relay_key_id = %q
+  relay_url      = "https://relay.test.workers.dev"
+  relay_key_id   = %q
+  hetzner_marker = "11111111-2222-4333-8444-555555555555"
 }
 
 resource "monovps_byok_credential" "custodial" {
@@ -432,6 +434,11 @@ func (f *fakeByokAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		} else if spec.Relay == nil || spec.Relay.URL != "https://relay.test.workers.dev" || len(spec.Credential) != 0 {
 			f.t.Error("invalid relay payload")
+		} else if (spec.ProviderKey == "hetzner") != (spec.HetznerMarker != "") {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			fmt.Fprint(w, `{"errors":[{"code":"bad_request","detail":"A Hetzner relay requires its identity marker"}]}`)
+			return
 		}
 		f.credentials[conn.ID] = conn
 		f.data(w, http.StatusCreated, conn)

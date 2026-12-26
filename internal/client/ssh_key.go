@@ -28,7 +28,7 @@ func (c *Client) GetSSHKey(ctx context.Context, id string) (SSHKey, error) {
 			return key, nil
 		}
 	}
-	return SSHKey{}, &APIError{Status: http.StatusNotFound, Code: "ssh_key_not_found", Detail: "SSH key is absent from the tenant key list"}
+	return SSHKey{}, &APIError{Status: http.StatusNotFound, Code: "ssh_key_not_found", Detail: "SSH key is absent from the tenant key list", NotFound: true}
 }
 
 // CreateSSHKey registers a key. When the API rejects a duplicate with the
